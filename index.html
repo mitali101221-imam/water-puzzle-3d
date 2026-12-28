@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Water puzzle 3d</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#9a5522" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #9a5522;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #e6a866 0px,
+          #e6a866 28px,
+          #d18d49 28px,
+          #d18d49 32px
+        );
+      box-shadow: inset 0 0 90px rgba(92, 42, 10, 0.35);
+    }
+    .stage-header-band {
+      height: 10px;
+      background: linear-gradient(90deg, #b45309, #fde68a, #b45309);
+      flex-shrink: 0;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      gap: 8px;
+      flex-shrink: 0;
+      background: rgba(92, 42, 10, 0.28);
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      background: #1d4ed8;
+      border: 2px solid #fef08a;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid #fef08a;
+      background: #b45309;
+      color: #ffffff;
+      font-size: 19px;
+      cursor: pointer;
+    }
+    .status {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fffbeb;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+    .board {
+      flex: 1 1 auto;
+      min-height: 220px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 26px;
+      padding: 10px 12px;
+      overflow-y: auto;
+    }
+    .row-shelf {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 26px 8px 14px;
+      border-bottom: 10px solid #eab308;
+      border-radius: 8px;
+      background: rgba(255, 248, 220, 0.14);
+      box-shadow: 0 5px 0 #92400e;
+    }
+    .tube {
+      position: relative;
+      width: 50px;
+      height: 140px;
+      flex-shrink: 0;
+      border: 2.5px solid #ffffff;
+      border-top: 5px solid #f8fafc;
+      border-radius: 8px 8px 20px 20px;
+      background: rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column-reverse;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    .tube.selected {
+      transform: translateY(-14px);
+      border-color: #fef08a;
+      box-shadow: 0 0 16px #fef08a;
+    }
+    .tube.solved {
+      border-color: #fde047;
+      box-shadow: 0 0 18px #fde047;
+    }
+    .tube.pulse {
+      transform: translateY(-10px) scale(1.06);
+      box-shadow: 0 0 26px #fef08a;
+    }
+    .seg {
+      width: 100%;
+      height: 25%;
+      flex-shrink: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .bottom {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      padding: 10px 16px 20px;
+      flex-shrink: 0;
+      background: rgba(92, 42, 10, 0.28);
+      border-top: 3px solid #fde68a;
+    }
+    .pbtn {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 2px solid #fef08a;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .badge {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      background: #22c55e;
+      color: #ffffff;
+      border: 2px solid #451a03;
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+    .fx-piece {
+      position: fixed;
+      top: -24px;
+      font-size: 22px;
+      pointer-events: none;
+      z-index: 80;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+      padding: 16px;
+    }
+    .overlay.show { display: flex; }
+    .box {
+      background: #78350f;
+      border: 2px solid #fde047;
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      width: 100%;
+      max-width: 330px;
+    }
+    .box h2 { color: #fde047; font-size: 21px; margin-bottom: 10px; }
+    .box p { color: #fef3c7; font-size: 14px; line-height: 1.45; }
+    .menu-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .menu-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #fde68a;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .rules {
+      text-align: left;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #fef3c7;
+    }
+    .rules li { margin-left: 16px; margin-bottom: 6px; }
+    .support-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      color: #fde047;
+      font-weight: 700;
+      font-size: 13px;
+      word-break: break-all;
+    }
+    .row-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .primary-btn {
+      background: #22c55e;
+      color: #ffffff;
+      border: 0;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .secondary-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: 0;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .close-btn {
+      margin-top: 12px;
+      background: transparent;
+      color: #fef08a;
+      border: 1.5px solid #fde68a;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-header-band"></div>
+    <div class="top">
+      <button class="btn" id="restart">↻</button>
+      <div class="pill" id="lvl">Level 1</div>
+      <div class="top-right">
+        <button class="btn" id="mute">🔊</button>
+        <button class="btn" id="settingsBtn">⚙</button>
+      </div>
+    </div>
+    <div class="status" id="status">Starting...</div>
+    <div class="board" id="board"></div>
+    <div class="bottom">
+      <button class="pbtn" id="undo">UNDO<span class="badge" id="undoN">5</span></button>
+      <button class="pbtn" id="addTube">+TUBE<span class="badge" id="tubeN">2</span></button>
+    </div>
+  </div>
+
+  <div class="overlay" id="settingsModal">
+    <div class="box">
+      <h2>⚙ Settings</h2>
+      <div class="menu-list">
+        <button class="menu-btn" id="openHowToPlay"><span>📖 How to Play</span><span>›</span></button>
+        <button class="menu-btn" id="openSupport"><span>✉ Contact Support</span><span>›</span></button>
+        <button class="menu-btn" id="settingsSoundToggle"><span id="settingsSoundLabel">🔊 Sound: ON</span><span>Toggle</span></button>
+      </div>
+      <button class="close-btn" id="closeSettings">Close</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="howToPlayModal">
+    <div class="box">
+      <h2>📖 How to Play</h2>
+      <ul class="rules">
+        <li>Tap a tube and pour its top color into another tube.</li>
+        <li>Pour only onto the same color or into an empty tube.</li>
+        <li>Match 4 of the same color in one tube to trigger a ⭐ Star Celebration.</li>
+        <li>Use UNDO or +TUBE whenever you need help.</li>
+      </ul>
+      <div class="row-actions"><button class="secondary-btn" id="backFromHelp">Back</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="supportModal">
+    <div class="box">
+      <h2>✉ Contact Support</h2>
+      <p>Email us for help or feedback:</p>
+      <div class="support-box">mitali9394533293@gmail.com</div>
+      <div class="row-actions">
+        <button class="primary-btn" id="copyEmailBtn">Copy Email</button>
+        <a class="primary-btn" href="mailto:mitali9394533293@gmail.com?subject=Water%20puzzle%203d%20Support">Send Mail</a>
+      </div>
+      <div class="status" id="copyMsg" style="margin-top:8px;"></div>
+      <button class="close-btn" id="backFromSupport">Back</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="win">
+    <div class="box">
+      <div style="font-size:42px;margin-bottom:6px;">🏆⭐⭐⭐</div>
+      <h2 id="winTitle">Level Complete!</h2>
+      <p>Awesome job! Ready for the next level?</p>
+      <div class="row-actions"><button class="primary-btn" id="next">Next Level</button></div>
+    </div>
+  </div>
+
+  <script>
+    const CAP = 4;
+    const GAME_NAME = 'Water puzzle 3d';
+    const SUPPORT_EMAIL = 'mitali9394533293@gmail.com';
+    const COLORS = ['#ff3b5c','#3b82f6','#22c55e','#facc15','#a855f7','#fb923c','#f472b6','#22d3ee'];
+    let level = 1, tubes = [], hist = [], sel = -1, undoN = 5, tubeN = 2, usedExtra = false, muted = false, solvedSnap = [], flashTube = -1;
+
+    function rng(seed) {
+      let s = seed % 2147483647; if (s <= 0) s += 2147483646;
+      return () => (s = s * 16807 % 2147483647) / 2147483647;
+    }
+    function isSolvedTube(t) { return Array.isArray(t) && t.length === CAP && t.every(x => x === t[0]); }
+    function isWonState(state) { return state.every(t => !t.length || isSolvedTube(t)); }
+    function canPour(a, b) {
+      if (a === b || !tubes[a].length || tubes[b].length >= CAP) return false;
+      return !tubes[b].length || tubes[a][tubes[a].length - 1] === tubes[b][tubes[b].length - 1];
+    }
+    function makeLevel(n) {
+      const r = rng(n * 9973 + 17);
+      const numColors = n === 1 ? 3 : n <= 3 ? 4 : n <= 8 ? 5 : n <= 18 ? 6 : 7;
+      const pal = COLORS.slice().sort(() => r() - 0.5).slice(0, numColors);
+      const pool = [];
+      pal.forEach(c => { for (let i = 0; i < CAP; i++) pool.push(c); });
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const state = [];
+      for (let i = 0; i < numColors; i++) state.push(pool.slice(i * CAP, (i + 1) * CAP));
+      state.push([]); state.push([]);
+      return state;
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('water_puzzle_3d_progress', JSON.stringify({ level, muted }));
+      } catch (e) {}
+    }
+
+    function loadProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('water_puzzle_3d_progress') || 'null');
+        if (saved && saved.level) level = Math.max(1, Number(saved.level) || 1);
+        if (saved && typeof saved.muted === 'boolean') muted = saved.muted;
+      } catch (e) {}
+    }
+
+    let audioCtx = null;
+    function tone(freq, dur, delay = 0) {
+      if (muted) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const t0 = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.14, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      } catch (e) {}
+    }
+
+    function launchEmojis(list, count) {
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'fx-piece';
+        el.textContent = list[i % list.length];
+        el.style.left = Math.random() * 94 + '%';
+        el.style.top = '-24px';
+        el.style.transition = 'transform 1.45s linear, opacity 1.45s linear';
+        document.body.appendChild(el);
+        const endX = (Math.random() - 0.5) * 110;
+        const endY = window.innerHeight + 60;
+        setTimeout(() => {
+          el.style.transform = `translate(${endX}px, ${endY}px) rotate(420deg)`;
+          el.style.opacity = '0';
+        }, 20);
+        setTimeout(() => el.remove(), 1650);
+      }
+    }
+
+    function celebrateStar(tubeIdx, isWin) {
+      flashTube = tubeIdx;
+      render();
+      setTimeout(() => { flashTube = -1; render(); }, 750);
+      tone(587, 0.14, 0); tone(784, 0.16, 0.08); tone(988, 0.18, 0.16); tone(1175, 0.35, 0.24);
+      document.getElementById('status').textContent = isWin ? '🎉 LEVEL COMPLETE! 🏆' : '⭐ STAR CELEBRATION! ⭐';
+      launchEmojis(isWin ? ['🎉','⭐','🎊','🏆','✨'] : ['⭐','✨','🌟','💫'], isWin ? 32 : 16);
+      if (!isWin) {
+        setTimeout(() => { document.getElementById('status').textContent = `Tubes: ${tubes.length}`; }, 1500);
+      }
+    }
+
+    function hud() {
+      document.title = GAME_NAME;
+      document.getElementById('lvl').textContent = `Level ${level}`;
+      document.getElementById('undoN').textContent = undoN;
+      document.getElementById('tubeN').textContent = tubeN;
+      document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
+      document.getElementById('settingsSoundLabel').textContent = muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+      document.getElementById('status').textContent = `Tubes: ${tubes.length}`;
+    }
+
+    function render() {
+      try {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+        const n = tubes.length;
+        const split = Math.ceil(n / 2);
+        const rows = n <= 5 ? [tubes.map((_, i) => i)] : [
+          Array.from({ length: split }, (_, i) => i),
+          Array.from({ length: n - split }, (_, i) => i + split)
+        ];
+        rows.forEach(idxs => {
+          const shelf = document.createElement('div');
+          shelf.className = 'row-shelf';
+          idxs.forEach(idx => {
+            const t = tubes[idx];
+            const solved = isSolvedTube(t);
+            const el = document.createElement('div');
+            el.className = 'tube' + (sel === idx ? ' selected' : '') + (solved ? ' solved' : '') + (flashTube === idx ? ' pulse' : '');
+            t.forEach(col => {
+              const seg = document.createElement('div');
+              seg.className = 'seg';
+              seg.style.background = col;
+              el.appendChild(seg);
+            });
+            if (solved) {
+              const badge = document.createElement('div');
+              badge.textContent = '⭐';
+              badge.style.cssText = 'position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:16px;pointer-events:none;';
+              el.appendChild(badge);
+            }
+            el.onclick = () => onTap(idx);
+            shelf.appendChild(el);
+          });
+          board.appendChild(shelf);
+        });
+      } catch (err) {
+        document.getElementById('status').textContent = 'Render err: ' + err.message;
+      }
+    }
+
+    function onTap(hit) {
+      if (sel < 0) {
+        if (tubes[hit].length && !isSolvedTube(tubes[hit])) { sel = hit; tone(620, 0.06, 0); }
+        render(); return;
+      }
+      if (sel === hit) { sel = -1; render(); return; }
+      if (canPour(sel, hit)) {
+        hist.push(tubes.map(t => t.slice()));
+        const col = tubes[sel][tubes[sel].length - 1];
+        while (tubes[sel].length && tubes[hit].length < CAP && tubes[sel][tubes[sel].length - 1] === col) {
+          tubes[hit].push(tubes[sel].pop());
+        }
+        sel = -1;
+        tone(540, 0.12, 0);
+        render();
+        let newStarIdx = -1;
+        for (let i = 0; i < tubes.length; i++) {
+          const nowSolved = isSolvedTube(tubes[i]);
+          if (nowSolved && !solvedSnap[i]) newStarIdx = i;
+          solvedSnap[i] = nowSolved;
+        }
+        if (isWonState(tubes)) {
+          celebrateStar(newStarIdx, true);
+          saveProgress();
+          document.getElementById('winTitle').textContent = `Level ${level} Complete!`;
+          setTimeout(() => document.getElementById('win').classList.add('show'), 650);
+        } else if (newStarIdx >= 0) {
+          celebrateStar(newStarIdx, false);
+        }
+      } else {
+        sel = tubes[hit].length && !isSolvedTube(tubes[hit]) ? hit : -1;
+        render();
+      }
+    }
+
+    function loadLevel(n) {
+      level = Math.max(1, Number(n) || 1);
+      tubes = makeLevel(level);
+      solvedSnap = tubes.map(isSolvedTube);
+      flashTube = -1;
+      hist = []; sel = -1; usedExtra = false; undoN = 5; tubeN = 2;
+      document.getElementById('win').classList.remove('show');
+      saveProgress();
+      hud(); render();
+    }
+
+    function toggleMute() { muted = !muted; saveProgress(); hud(); }
+
+    const settingsModal = document.getElementById('settingsModal');
+    const howToPlayModal = document.getElementById('howToPlayModal');
+    const supportModal = document.getElementById('supportModal');
+
+    document.getElementById('settingsBtn').onclick = () => settingsModal.classList.add('show');
+    document.getElementById('closeSettings').onclick = () => settingsModal.classList.remove('show');
+    document.getElementById('openHowToPlay').onclick = () => { settingsModal.classList.remove('show'); howToPlayModal.classList.add('show'); };
+    document.getElementById('backFromHelp').onclick = () => { howToPlayModal.classList.remove('show'); settingsModal.classList.add('show'); };
+    document.getElementById('openSupport').onclick = () => { document.getElementById('copyMsg').textContent = ''; settingsModal.classList.remove('show'); supportModal.classList.add('show'); };
+    document.getElementById('backFromSupport').onclick = () => { supportModal.classList.remove('show'); settingsModal.classList.add('show'); };
+    document.getElementById('settingsSoundToggle').onclick = toggleMute;
+    document.getElementById('mute').onclick = toggleMute;
+
+    document.getElementById('copyEmailBtn').onclick = async () => {
+      const msg = document.getElementById('copyMsg');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(SUPPORT_EMAIL);
+        msg.textContent = 'Copied!';
+      } catch (e) {
+        msg.textContent = SUPPORT_EMAIL;
+      }
+    };
+
+    document.getElementById('restart').onclick = () => loadLevel(level);
+    document.getElementById('undo').onclick = () => {
+      if (!hist.length || undoN <= 0) return;
+      tubes = hist.pop(); undoN--; sel = -1; solvedSnap = tubes.map(isSolvedTube);
+      hud(); render();
+    };
+    document.getElementById('addTube').onclick = () => {
+      if (usedExtra || tubeN <= 0) return;
+      tubes.push([]); solvedSnap.push(false); tubeN--; usedExtra = true;
+      hud(); render();
+    };
+    document.getElementById('next').onclick = () => loadLevel(level + 1);
+
+    loadProgress();
+    loadLevel(level);
+    setTimeout(render, 200);
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
